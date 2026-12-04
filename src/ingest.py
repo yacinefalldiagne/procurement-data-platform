@@ -133,11 +133,18 @@ def load_to_postgres() -> int:
         conn.close()
 
 
-if __name__ == "__main__":
-    force = "--force" in sys.argv
+    
+  
+
+def main(force: bool = False) -> int:
     if PARQUET_FILE.exists() and not force:
         log.info("Fichier local trouvé : %s", PARQUET_FILE)
     else:
         download(find_parquet_url(), force=force)
     n = load_to_postgres()
     log.info("Terminé : %d lignes dans %s", n, TABLE)
+    return n
+
+
+if __name__ == "__main__":
+    main(force="--force" in sys.argv)

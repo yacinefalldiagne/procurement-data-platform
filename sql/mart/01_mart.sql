@@ -18,9 +18,15 @@ SELECT
     m.uid,
     m.marche_id,
     staging.try_int(m.modification_id)                          AS modif,
-    CASE WHEN upper(m.nature) IN ('MARCHE', 'MARCHÉ') THEN 'Marché'
-         WHEN upper(m.nature) LIKE 'ACCORD%CADRE'     THEN 'Accord-cadre'
-         ELSE COALESCE(m.nature, 'Non renseigné') END           AS nature,
+    CASE
+        WHEN m.nature IS NULL THEN 'Non renseigné'
+        WHEN upper(m.nature) IN ('MARCHE', 'MARCHÉ') THEN 'Marché'
+        WHEN upper(m.nature) LIKE 'ACCORD%CADRE' THEN 'Accord-cadre'
+        WHEN upper(m.nature) IN ('MARCHE SUBSEQUENT', 'MARCHÉ SUBSÉQUENT') THEN 'Marché subséquent'
+        WHEN upper(m.nature) IN ('MARCHE DE PARTENARIAT', 'MARCHÉ DE PARTENARIAT') THEN 'Marché de partenariat'
+        WHEN upper(m.nature) IN ('MARCHE DE DEFENSE OU DE SECURITE', 'MARCHÉ DE DÉFENSE OU DE SÉCURITÉ') THEN 'Marché de défense ou de sécurité'
+        ELSE initcap(lower(m.nature))
+    END                                                         AS nature,
     COALESCE(initcap(lower(m.type)), 'Non renseigné')           AS type_marche,
     COALESCE(m.procedure, 'Non renseignée')                     AS procedure,
     m.objet,
@@ -29,7 +35,11 @@ SELECT
     m.offres_recues,
     m.date_notification,
     m.date_publication,
-    max(m.montant) OVER (PARTITION BY m.uid)                    AS montant_marche,
+    m.montant_anomalie,
+    max(m.montant) OVER (PARTITION BY m.uid)                    AS montant_brut,
+    max(CASE WHEN m.montant > 0 AND m.montant <= 1000000000
+              AND m.montant_anomalie IS NULL THEN m.montant END)
+        OVER (PARTITION BY m.uid)                               AS montant_marche_propre,
     -- acheteur
     COALESCE(m.acheteur_id, 'INCONNU')                          AS acheteur_id,
     m.acheteur_nom, m.acheteur_categorie, m.acheteur_commune_nom,
@@ -49,7 +59,8 @@ SELECT
 FROM staging.marches m
 WHERE m.donnees_actuelles IS TRUE
   AND m.uid IS NOT NULL
-  AND m.date_notification BETWEEN DATE '2000-01-01' AND CURRENT_DATE;
+  AND m.date_notification BETWEEN DATE '2000-01-01' AND CURRENT_DATE
+  AND (m.nature IS NULL OR upper(m.nature) NOT LIKE 'CONCESSION%');
 
 CREATE INDEX ON mart.tmp_courant (uid);
 
@@ -142,10 +153,13 @@ SELECT
     m.objet,
     m.duree_mois,
     m.offres_recues,
-    m.montant_marche                                           AS montant,
-    COALESCE(m.montant_marche > 0 AND m.montant_marche <= 1000000000, false) AS montant_valide,
-    CASE WHEN m.montant_marche > 0 AND m.montant_marche <= 1000000000
-         THEN m.montant_marche END                             AS montant_exploitable,
+    m.montant_brut                                             AS montant,
+    m.montant_anomalie,
+    (m.montant_marche_propre IS NOT NULL)                      AS montant_valide,
+    m.montant_marche_propre                                    AS montant_exploitable,
+    (m.nature = 'Accord-cadre')                                AS est_accord_cadre,
+    CASE WHEN m.nature <> 'Accord-cadre'
+         THEN m.montant_marche_propre END                      AS montant_engage,
     nb.nb_titulaires,
     COALESCE(an.nb_anomalies, 0)                               AS nb_anomalies
 FROM marche m

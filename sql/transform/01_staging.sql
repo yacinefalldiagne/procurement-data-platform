@@ -26,7 +26,7 @@ END;
 $$ LANGUAGE plpgsql IMMUTABLE;
 
 -- Table staging : typée, renommée, sans les colonnes inutiles
-DROP TABLE IF EXISTS staging.marches;
+DROP TABLE IF EXISTS staging.marches CASCADE;
 
 CREATE TABLE staging.marches AS
 SELECT

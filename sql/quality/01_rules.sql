@@ -47,7 +47,8 @@ INSERT INTO dq.rules VALUES
 ('R08', 'siret_invalide',                 'validité',   'moyenne', 'Le SIRET du titulaire échoue au contrôle de Luhn'),
 ('R09', 'doublon_cle',                    'unicité',    'haute',   'Même uid, titulaire, type d''identifiant et modification_id déjà présents'),
 ('R10', 'nature_non_normalisee',          'uniformité', 'faible',  'Nature écrite en majuscules (MARCHE, ACCORD-CADRE)'),
-('R11', 'donnees_actuelles_manquant',     'complétude', 'moyenne', 'Le champ donnees_actuelles est vide');
+('R11', 'donnees_actuelles_manquant',     'complétude', 'moyenne', 'Le champ donnees_actuelles est vide'),
+('R12', 'montant_signale_par_la_source',  'validité',   'haute',   'montant_anomalie vaut suspect ou aberrant dans le jeu de données source');
 
 CREATE TABLE dq.anomalies (
     anomaly_id  bigserial PRIMARY KEY,
@@ -134,6 +135,12 @@ WHERE nature = upper(nature) AND nature ~ '[A-Z]';
 INSERT INTO dq.anomalies (rule_code, row_id, column_name, value)
 SELECT 'R11', row_id, 'donnees_actuelles', NULL
 FROM staging.marches WHERE donnees_actuelles IS NULL;
+
+-- R12
+INSERT INTO dq.anomalies (rule_code, row_id, column_name, value)
+SELECT 'R12', row_id, 'montant', montant_anomalie
+FROM staging.marches
+WHERE montant_anomalie IS NOT NULL;
 
 CREATE INDEX idx_dq_anomalies_rule ON dq.anomalies (rule_code);
 CREATE INDEX idx_dq_anomalies_row  ON dq.anomalies (row_id);
