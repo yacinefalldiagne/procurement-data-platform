@@ -13,12 +13,12 @@ log = logging.getLogger("transform")
 SQL_DIR = Path("sql/transform")
 
 
-def run_sql_files() -> None:
+def run_sql_files(sql_dir: Path = SQL_DIR) -> None:
     engine = create_engine(os.getenv("DB_URL"))
     conn = engine.raw_connection()
     try:
         cur = conn.cursor()
-        for path in sorted(SQL_DIR.glob("*.sql")):
+        for path in sorted(sql_dir.glob("*.sql")):
             log.info("Exécution de %s ...", path.name)
             start = time.time()
             cur.execute(path.read_text(encoding="utf-8"))
