@@ -1,0 +1,84 @@
+```dax
+-- ============================================
+-- 1. INDICATEURS GENERAUX
+-- ============================================
+
+Nb marchés =
+COUNTROWS('mart fact_marches')
+
+
+Montant notifié =
+SUM('mart fact_marches'[montant_engage])
+
+
+Plafonds accords-cadres =
+CALCULATE(
+    SUM('mart fact_marches'[montant_exploitable]),
+    'mart fact_marches'[est_accord_cadre] = TRUE()
+)
+
+
+Montant moyen =
+DIVIDE(
+    [Montant notifié],
+    COUNT('mart fact_marches'[montant_engage])
+)
+
+
+Nb acheteurs =
+DISTINCTCOUNT('mart fact_marches'[acheteur_key])
+
+
+Nb fournisseurs =
+DISTINCTCOUNT('mart fact_marches'[fournisseur_principal_key])
+
+
+-- ============================================
+-- 2. EVOLUTION TEMPORELLE
+-- ============================================
+
+Montant notifié N-1 =
+CALCULATE(
+    [Montant notifié],
+    SAMEPERIODLASTYEAR('mart dim_date'[date])
+)
+
+
+Évolution vs N-1 =
+DIVIDE(
+    [Montant notifié] - [Montant notifié N-1],
+    [Montant notifié N-1]
+)
+
+
+-- ============================================
+-- 3. QUALITE DES DONNEES
+-- ============================================
+
+Taux montant exploitable =
+DIVIDE(
+    CALCULATE(
+        COUNTROWS('mart fact_marches'),
+        'mart fact_marches'[montant_valide] = TRUE()
+    ),
+    [Nb marchés]
+)
+
+
+Marchés avec anomalie =
+CALCULATE(
+    COUNTROWS('mart fact_marches'),
+    'mart fact_marches'[nb_anomalies] > 0
+)
+
+
+Taux marchés avec anomalie =
+DIVIDE(
+    [Marchés avec anomalie],
+    [Nb marchés]
+)
+
+
+Total anomalies détectées =
+SUM('dq v_synthese'[nb_anomalies])
+```
