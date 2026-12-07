@@ -45,9 +45,9 @@ Python (pandas, SQLAlchemy) · SQL · PostgreSQL 16 · Docker · Power BI · Git
 ## Avancement
 
 - [x] Environnement : PostgreSQL (Docker), schémas raw / staging / mart / dq
-- [ ] Ingestion des données DECP
-- [ ] Transformation et modèle en étoile
-- [ ] Contrôles qualité
-- [ ] Automatisation
-- [ ] Dashboard Power BI
-- [ ] Documentation complète
+- [x] Ingestion des données DECP
+- [x] Transformation et modèle en étoile
+- [x] Contrôles qualité
+- [x] Automatisation
+- [x] Dashboard Power BI
+- [x] Documentation complète
