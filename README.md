@@ -1,4 +1,3 @@
-# Procurement Data Platform
 
 Pipeline de données de bout en bout sur les **marchés publics français** (DECP) : ingestion automatisée, contrôles de qualité, modélisation en étoile et dashboard Power BI.
 
